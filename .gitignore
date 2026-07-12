@@ -1,0 +1,32 @@
+# Virtual
+venv/
+
+# Cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Mypy
+.mypy_cache/
+
+# Distribution
+*.egg-info/
+dist/
+build/
