@@ -21,9 +21,11 @@ class CreatePaymentUseCase:
             amount=dto.amount,
             currency=dto.currency,
             description=dto.description,
-            status=PaymentStatusEnum.PENDING,
-            timestamps=Timestamps.create(clock=self._clock),
             metadata=dto.metadata or {},
+            status=PaymentStatusEnum.PENDING,
+            idempotency_key=dto.idempotency_key,  # Добавить
+            webhook_url=dto.webhook_url,
+            timestamps=Timestamps.create(clock=self._clock),
         )
         self._repo.save(payment=payment)
         return payment

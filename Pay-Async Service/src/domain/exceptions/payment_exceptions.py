@@ -17,6 +17,7 @@ class PaymentError(Exception):
 
 class AmountError(PaymentError):
     """Base exception for amount errors."""
+
     def __init__(self, message: str = DEFAULT_AMOUNT_ERROR_MESSAGE) -> None:
         super().__init__(message)
 
@@ -29,19 +30,20 @@ class PaymentStatusTransitionError(PaymentError):
     """Raised when payment status transition is invalid."""
 
     def __init__(
-        self,
-        current_status: PaymentStatusEnum,
-        target_status: PaymentStatusEnum,
+            self,
+            current_status: PaymentStatusEnum,
+            target_status: PaymentStatusEnum,
+            message: str | None = None,
     ) -> None:
-        message = DEFAULT_PAYMENT_STATUS_TRANSITION_ERROR.format(
-            current_status=current_status.value,
-            target_status=target_status.value,
-        )
-        super().__init__(
-            current_status=current_status,
-            target_status=target_status,
-            message=message,
-        )
+        self.current_status = current_status
+        self.target_status = target_status
+        if message is None:
+            message = DEFAULT_PAYMENT_STATUS_TRANSITION_ERROR.format(
+                current_status=current_status.value,
+                target_status=target_status.value,
+
+            )
+        super().__init__(message)
 
 
 class PaymentAlreadyProcessedError(PaymentStatusTransitionError):
@@ -60,6 +62,7 @@ class PaymentAlreadyProcessedError(PaymentStatusTransitionError):
 
 class DescriptionError(PaymentError):
     """Base exception for description errors."""
+
     def __init__(self, message: str = DEFAULT_DESCRIPTION_ERROR_MESSAGE) -> None:
         super().__init__(message)
 

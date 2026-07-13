@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Optional
 
@@ -12,4 +12,7 @@ class CreatePaymentDTO:
     amount: Decimal
     currency: CurrencyEnum
     description: str
-    metadata: Optional[dict[str, Any]] = {}
+    idempotency_key: str
+    webhook_url: str
+    metadata: Optional[dict[str, Any]] = field(default_factory=dict)
+

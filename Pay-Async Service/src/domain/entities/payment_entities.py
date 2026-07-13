@@ -28,6 +28,8 @@ class Payment:
     currency: CurrencyEnum
     description: str
     status: PaymentStatusEnum
+    idempotency_key: str
+    webhook_url: str
     timestamps: Timestamps
 
     metadata: dict[str, Any] = field(default_factory=dict)
