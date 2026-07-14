@@ -19,6 +19,10 @@ class CreatePaymentUseCase:
         self._clock = clock
 
     async def execute(self, dto: CreatePaymentDTO) -> Payment:
+        existing_payment = await self._repo.get_by_idempotency_key(idempotency_key=dto.idempotency_key)
+        if existing_payment:
+            return existing_payment
+
         payment = Payment(
             id=uuid4(),
             amount=dto.amount,
@@ -31,7 +35,7 @@ class CreatePaymentUseCase:
             metadata=dto.metadata or {},
         )
         await self._repo.save(payment=payment)
-        
+
         event = PaymentCreatedEvent(
             payment_id=payment.id,
             amount=payment.amount,
@@ -41,8 +45,11 @@ class CreatePaymentUseCase:
             metadata=payment.metadata,
         )
         await self._outbox_repo.save(event=event)
-        
+
         return payment
+
+
+from src.domain.exceptions.payment_exceptions import PaymentNotFoundError, PaymentError
 
 
 class GetPaymentUseCase:
@@ -51,5 +58,8 @@ class GetPaymentUseCase:
     def __init__(self, repo: PaymentRepository) -> None:
         self._repo = repo
 
-    async def execute(self, payment_id: UUID) -> Payment | None:
-        return await self._repo.get(payment_id=payment_id)
+    async def execute(self, payment_id: UUID) -> Payment:
+        payment = await self._repo.get(payment_id=payment_id)
+        if not payment:
+            raise PaymentNotFoundError(payment_id)
+        return payment

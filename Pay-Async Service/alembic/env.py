@@ -21,15 +21,10 @@ if env_path.exists():
                 key, val = line.split('=', 1)
                 os.environ[key.strip()] = val.strip()
 
-# 2. Get database URL dynamically
-db_user = os.getenv("DB_USER", "postgres")
-db_pass = os.getenv("DB_PASSWORD", "postgres")
-db_host = os.getenv("DB_HOST", "localhost")
-db_port = os.getenv("DB_PORT", "5432")
-db_name = os.getenv("DB_NAME", "payments_db")
-db_async_engine = os.getenv("DB_ASYNC_ENGINE", "asyncpg")
+from src.infrastructure.configs import get_postgres_config
 
-database_url = f"postgresql+{db_async_engine}://{db_user}:{db_pass}@{db_host}:{db_port}/{db_name}"
+config_db = get_postgres_config()
+database_url = config_db.async_uri
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

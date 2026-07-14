@@ -11,3 +11,6 @@ class PaymentRepository(Protocol):
 
     async def save(self, payment: Payment) -> None:
         ...
+
+    async def get_by_idempotency_key(self, idempotency_key: str) -> Payment | None:
+        ...

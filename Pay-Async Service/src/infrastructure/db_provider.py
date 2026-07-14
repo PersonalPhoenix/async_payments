@@ -14,8 +14,8 @@ async def get_engine(config: PostgresConfig) -> AsyncIterator[AsyncEngine]:
     """Creates and manages the async database engine lifecycle."""
 
     engine = create_async_engine(
-        config.uri,
-        echo=config.debug,
+        config.async_uri,
+        echo=config.DB_DEBUG,
         pool_size=15,
         max_overflow=15,
         connect_args={'connect_timeout': 5},

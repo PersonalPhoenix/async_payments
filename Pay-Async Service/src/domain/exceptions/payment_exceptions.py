@@ -4,6 +4,7 @@ from src.domain.constants.payment_constants import (
     DEFAULT_DESCRIPTION_MAX_LENGTH_ERROR_MESSAGE,
     DEFAULT_PAYMENT_ALREADY_PROCESSED_ERROR,
     DEFAULT_PAYMENT_STATUS_TRANSITION_ERROR,
+    DEFAULT_PAYMENT_API_KEY_ERROR,
 )
 from src.domain.enum.payment_enums import (
     PaymentStatusEnum,
@@ -13,7 +14,6 @@ from src.domain.enum.payment_enums import (
 class PaymentError(Exception):
     """Base exception for payment errors"""
     pass
-
 
 class AmountError(PaymentError):
     """Base exception for amount errors."""
@@ -74,3 +74,10 @@ class DescriptionEmptyError(DescriptionError):
 class DescriptionMaxLengthError(DescriptionError):
     def __init__(self, message: str = DEFAULT_DESCRIPTION_MAX_LENGTH_ERROR_MESSAGE) -> None:
         super().__init__(message)
+
+
+class PaymentNotFoundError(PaymentError):
+
+    def __init__(self, payment_id: any) -> None:
+        self.payment_id = payment_id
+        super().__init__(f"Payment with ID {payment_id} not found")

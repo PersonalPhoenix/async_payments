@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.expression import select
 
 from src.domain.entities.payment_entities import Payment
 from src.domain.ports.payment import PaymentRepository
@@ -9,8 +10,6 @@ from src.infrastructure.adapters.driven.persistence.models import PaymentModel
 
 
 class SqlAlchemyPaymentRepository(PaymentRepository):
-    """Implements the PaymentRepository port using SQLAlchemy."""
-
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
@@ -24,6 +23,17 @@ class SqlAlchemyPaymentRepository(PaymentRepository):
     async def save(self, payment: Payment) -> None:
         model = _to_model(payment)
         await self._session.merge(model)
+
+    async def get_by_idempotency_key(self, idempotency_key: str) -> Payment | None:
+        statement = select(PaymentModel).where(PaymentModel.idempotency_key == idempotency_key)
+
+        result = await self._session.execute(statement)
+
+        model = result.scalar_one_or_none()
+        if not model:
+            return None
+
+        return _to_domain(model)
 
 
 def _to_domain(model: PaymentModel) -> Payment:
