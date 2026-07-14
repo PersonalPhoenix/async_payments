@@ -15,3 +15,12 @@ class PaymentStatusEnum(Enum):
     PENDING = 'pending'
     SUCCEEDED = 'succeeded'
     FAILED = 'failed'
+
+
+class OutboxStatusEnum(Enum):
+    """Outbox event delivery states."""
+
+    PENDING = 'pending'
+    PROCESSED = 'processed'
+    FAILED = 'failed'
+

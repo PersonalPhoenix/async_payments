@@ -6,6 +6,7 @@ import uuid
 from sqlalchemy import DateTime, Enum, JSON, Numeric, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from src.domain.enum.outbox_enums import OutboxStatusEnum
 from src.domain.enum.payment_enums import CurrencyEnum, PaymentStatusEnum
 
 
@@ -21,9 +22,9 @@ class PaymentModel(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(precision=15, scale=2), nullable=False)
-    currency: Mapped[CurrencyEnum] = mapped_column(Enum(CurrencyEnum), nullable=False)
+    currency: Mapped[CurrencyEnum] = mapped_column(Enum(CurrencyEnum, values_callable=lambda x: [item.value for item in x]), nullable=False)
     description: Mapped[str] = mapped_column(String(500), nullable=False)
-    status: Mapped[PaymentStatusEnum] = mapped_column(Enum(PaymentStatusEnum), nullable=False)
+    status: Mapped[PaymentStatusEnum] = mapped_column(Enum(PaymentStatusEnum, values_callable=lambda x: [item.value for item in x]), nullable=False)
     idempotency_key: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     webhook_url: Mapped[str] = mapped_column(String(2048), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -42,5 +43,5 @@ class OutboxModel(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     event_type: Mapped[str] = mapped_column(String(255), nullable=False)
     payload: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
-    status: Mapped[str] = mapped_column(String(50), nullable=False, default="pending")  # pending, processed, failed
+    status: Mapped[OutboxStatusEnum] = mapped_column(Enum(OutboxStatusEnum, values_callable=lambda x: [item.value for item in x]), nullable=False, default=OutboxStatusEnum.PENDING)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
