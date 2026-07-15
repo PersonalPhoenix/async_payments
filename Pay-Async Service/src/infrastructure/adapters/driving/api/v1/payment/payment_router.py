@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, status
@@ -16,8 +17,10 @@ from src.infrastructure.adapters.driving.api.v1.payment.schemas import (
     PaymentDetailResponse,
 )
 
+logger = logging.getLogger("api.payment")
+
 router = APIRouter(
-    prefix="payments",
+    prefix="/payments",
     tags=["Payments"],
     dependencies=[Depends(verify_api_key)],
 )
@@ -30,6 +33,8 @@ async def create_payment(
     use_case=Depends(get_create_payment_use_case),
     db: AsyncSession = Depends(get_write_db),
 ):
+    logger.info(f"API: Received request to create payment. Amount: {body.amount} {body.currency}")
+
     dto = CreatePaymentDTO(
         amount=body.amount,
         currency=body.currency,
@@ -41,7 +46,9 @@ async def create_payment(
 
     payment = await use_case.execute(dto)
 
+    logger.info(f"API: Committing transaction for payment: {payment.id}")
     await db.commit()
+    logger.info(f"API: Transaction successfully committed. ID: {payment.id}")
 
     return PaymentResponse(
         payment_id=payment.id,
@@ -55,5 +62,7 @@ async def get_payment(
     payment_id: UUID,
     use_case=Depends(get_get_payment_use_case),
 ):
+    logger.info(f"API: Received request to retrieve payment: {payment_id}")
     payment = await use_case.execute(payment_id)
+    logger.info(f"API: Successfully retrieved payment: {payment_id}")
     return PaymentDetailResponse.model_validate(payment)
