@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.dto.payment_dto import CreatePaymentDTO
@@ -8,7 +8,7 @@ from src.infrastructure.adapters.driving.api.dependencies.api_key import verify_
 from src.infrastructure.adapters.driving.api.dependencies.db import (
     get_create_payment_use_case,
     get_get_payment_use_case,
-    get_db,
+    get_write_db,
 )
 from src.infrastructure.adapters.driving.api.v1.payment.schemas import (
     CreatePaymentRequest,
@@ -28,7 +28,7 @@ async def create_payment(
     body: CreatePaymentRequest,
     idempotency_key: str = Header(..., alias="Idempotency-Key", description="Unique request idempotency key"),
     use_case=Depends(get_create_payment_use_case),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_write_db),
 ):
     dto = CreatePaymentDTO(
         amount=body.amount,

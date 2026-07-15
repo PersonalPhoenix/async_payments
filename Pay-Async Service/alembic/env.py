@@ -24,7 +24,7 @@ if env_path.exists():
 from src.infrastructure.configs import get_postgres_config
 
 config_db = get_postgres_config()
-database_url = config_db.async_uri
+database_url = config_db.admin_async_uri
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

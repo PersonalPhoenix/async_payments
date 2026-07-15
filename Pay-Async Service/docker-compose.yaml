@@ -7,12 +7,17 @@ services:
     restart: always
     environment:
       POSTGRES_DB: ${DB_NAME:-payments_db}
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      DB_ADMIN_USER: ${DB_ADMIN_USER:-payments_admin}
+      DB_ADMIN_PASSWORD: ${DB_ADMIN_PASSWORD:-admin_password}
+      DB_USER: ${DB_USER:-payments_service}
+      DB_PASSWORD: ${DB_PASSWORD:-service_password}
     ports:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d
 
 volumes:
   postgres_data:
