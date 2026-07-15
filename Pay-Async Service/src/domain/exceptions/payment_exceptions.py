@@ -76,8 +76,3 @@ class DescriptionMaxLengthError(DescriptionError):
         super().__init__(message)
 
 
-class PaymentNotFoundError(PaymentError):
-
-    def __init__(self, payment_id: any) -> None:
-        self.payment_id = payment_id
-        super().__init__(f"Payment with ID {payment_id} not found")

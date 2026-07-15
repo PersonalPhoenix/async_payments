@@ -5,7 +5,8 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
 from src.domain.exceptions.auth_exceptions import ApiKeyError
-from src.domain.exceptions.payment_exceptions import PaymentError, PaymentNotFoundError
+from src.domain.exceptions.payment_exceptions import PaymentError
+from src.application.exceptions.payment_exceptions import PaymentNotFoundError
 from src.infrastructure.adapters.driving.api.api_router import router as api_router
 from src.infrastructure.logging_config import setup_logging
 from src.infrastructure.middlewares.logging_middleware import LoggingMiddleware

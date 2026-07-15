@@ -9,7 +9,7 @@ from src.domain.ports.clock import Clock
 from src.domain.ports.payment import PaymentRepository
 from src.domain.ports.outbox import OutboxRepository
 from src.domain.value_objects.timestamps import Timestamps
-from src.domain.exceptions.payment_exceptions import PaymentNotFoundError, PaymentError
+from src.application.exceptions.payment_exceptions import PaymentNotFoundError
 
 logger = logging.getLogger("application.payment")
 
