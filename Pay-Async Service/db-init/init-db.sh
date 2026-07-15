@@ -1,7 +1,6 @@
 #!/bin/sh
 set -e
 
-# Run commands using psql as the postgres user
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
     -- Create DB_ADMIN_USER if it doesn't exist
     DO \$\$
