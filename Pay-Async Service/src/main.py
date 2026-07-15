@@ -1,4 +1,6 @@
 import logging
+import asyncio
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
@@ -7,16 +9,41 @@ from src.domain.exceptions.payment_exceptions import PaymentError, PaymentNotFou
 from src.infrastructure.adapters.driving.api.api_router import router as api_router
 from src.infrastructure.logging_config import setup_logging
 from src.infrastructure.middlewares.logging_middleware import LoggingMiddleware
+from src.infrastructure.outbox_publisher import start_outbox_publisher, broker
 
 # Initialize logging configuration
 setup_logging()
 
 logger = logging.getLogger("api.main")
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Connect and start FastStream broker
+    logger.info("Main: Connecting to RabbitMQ broker...")
+    await broker.start()
+    
+    # Start background Outbox publisher
+    outbox_task = asyncio.create_task(start_outbox_publisher())
+    
+    yield
+    
+    # Cleanup tasks on shutdown
+    logger.info("Main: Shutting down Outbox Publisher and RabbitMQ connection...")
+    outbox_task.cancel()
+    try:
+        await outbox_task
+    except asyncio.CancelledError:
+        pass
+    await broker.close()
+    logger.info("Main: Shutdown completed successfully.")
+
+
 app = FastAPI(
     title="Async Payment Processing Service",
     description="Microservice for asynchronous payment processing.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Apply logging middleware to capture request/response metrics
@@ -68,7 +95,7 @@ async def payment_exception_handler(_: Request, exc: PaymentError):
 # Global handler for unhandled internal exceptions
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(_: Request, exc: Exception):
-    logger.exception("An unhandled system error occurred:")
+    logger.exception(f"An unhandled system error occurred: {str(exc)}")
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={

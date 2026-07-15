@@ -65,4 +65,15 @@ async def get_payment(
     logger.info(f"API: Received request to retrieve payment: {payment_id}")
     payment = await use_case.execute(payment_id)
     logger.info(f"API: Successfully retrieved payment: {payment_id}")
-    return PaymentDetailResponse.model_validate(payment)
+    return PaymentDetailResponse(
+        id=payment.id,
+        amount=payment.amount,
+        currency=payment.currency,
+        description=payment.description,
+        status=payment.status,
+        idempotency_key=payment.idempotency_key,
+        webhook_url=payment.webhook_url,
+        created_at=payment.timestamps.created_at,
+        updated_at=payment.timestamps.updated_at,
+        metadata=payment.metadata
+    )

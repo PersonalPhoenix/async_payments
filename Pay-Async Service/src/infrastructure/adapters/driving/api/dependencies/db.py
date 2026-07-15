@@ -6,12 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from src.application.use_cases.payment_use_cases import CreatePaymentUseCase, GetPaymentUseCase
 from src.domain.ports.payment import PaymentRepository
 from src.domain.ports.outbox import OutboxRepository
-from src.infrastructure.configs import get_postgres_config
+from src.infrastructure.configs import get_app_config
 from src.infrastructure.adapters.driven.clock.system_clock import SystemClock
 from src.infrastructure.adapters.driven.persistence.sqlalchemy_payment_repo import SqlAlchemyPaymentRepository
 from src.infrastructure.adapters.driven.persistence.sqlalchemy_outbox_repo import SqlAlchemyOutboxRepository
 
-config = get_postgres_config()
+config = get_app_config()
 
 # Read engine
 read_engine = create_async_engine(

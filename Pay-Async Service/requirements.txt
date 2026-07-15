@@ -1,0 +1,14 @@
+alembic==1.18.5
+fastapi==0.139.0
+pydantic==2.13.4
+SQLAlchemy==2.0.51
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+faststream[rabbit,cli]==0.5.34
+httpx==0.28.1
+uvicorn==0.34.0
+
+# dev
+pytest==9.1.1
+mypy==2.2.0
+ruff==0.15.21

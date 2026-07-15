@@ -1,10 +1,12 @@
 from dataclasses import dataclass
+import os
 
 
 @dataclass(frozen=True)
-class PostgresConfig:
-    """Database connection configuration."""
+class AppConfig:
+    """Application configuration."""
 
+    # Database connection parameters
     DB_NAME: str
     DB_HOST: str
     DB_PORT: int
@@ -16,6 +18,15 @@ class PostgresConfig:
     DB_WRITE_TIMEOUT: float
     DB_ASYNC_ENGINE: str
     DB_SYNC_ENGINE: str
+
+    # Security settings
+    API_STATIC_KEY: str
+
+    # Log level configuration
+    LOG_LEVEL: str
+
+    # Message broker settings
+    RABBITMQ_URL: str
     DB_DEBUG: bool = False
 
     @property
@@ -43,15 +54,14 @@ class PostgresConfig:
         )
 
 
-def get_postgres_config() -> PostgresConfig:
+def get_app_config() -> AppConfig:
     """Load configuration from environment variables."""
-    import os
     db_debug = os.getenv("DB_DEBUG", "False").lower() == "true"
     db_port = int(os.getenv("DB_PORT", "5432"))
     db_read_timeout = float(os.getenv("DB_READ_TIMEOUT", "5.0"))
     db_write_timeout = float(os.getenv("DB_WRITE_TIMEOUT", "10.0"))
     
-    return PostgresConfig(
+    return AppConfig(
         DB_NAME=os.getenv("DB_NAME", "payments_db"),
         DB_HOST=os.getenv("DB_HOST", "localhost"),
         DB_PORT=db_port,
@@ -64,5 +74,7 @@ def get_postgres_config() -> PostgresConfig:
         DB_ASYNC_ENGINE=os.getenv("DB_ASYNC_ENGINE", "asyncpg"),
         DB_SYNC_ENGINE=os.getenv("DB_SYNC_ENGINE", "psycopg2"),
         DB_DEBUG=db_debug,
+        API_STATIC_KEY=os.getenv("API_STATIC_KEY", "super-secret-api-key"),
+        LOG_LEVEL=os.getenv("LOG_LEVEL", "INFO"),
+        RABBITMQ_URL=os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
     )
-
