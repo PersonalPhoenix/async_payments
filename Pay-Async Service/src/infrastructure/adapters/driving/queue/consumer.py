@@ -1,7 +1,5 @@
-import asyncio
 import logging
-import random
-import httpx
+from uuid import UUID
 from faststream import FastStream
 from faststream.rabbit import RabbitBroker, RabbitQueue, RabbitExchange, ExchangeType
 from faststream.exceptions import NackMessage
@@ -10,12 +8,15 @@ from faststream.rabbit.schemas.queue import ClassicQueueArgs
 from src.infrastructure.configs import get_app_config
 from src.infrastructure.adapters.driving.api.dependencies.db import write_session_maker
 from src.infrastructure.adapters.driven.persistence.sqlalchemy_payment_repo import SqlAlchemyPaymentRepository
+from src.infrastructure.adapters.driven.persistence.sqlalchemy_uow import SqlAlchemyUnitOfWork
+from src.infrastructure.adapters.driven.gateway.emulator_gateway import EmulatorPaymentGateway
+from src.infrastructure.adapters.driven.webhook.http_webhook_sender import HttpWebhookSender
 from src.infrastructure.adapters.driven.clock.system_clock import SystemClock
-from src.domain.enum.payment_enums import PaymentStatusEnum
+from src.application.use_cases.payment_use_cases import ProcessPaymentUseCase
+from src.application.exceptions.payment_exceptions import PaymentNotFoundError
 
 logger = logging.getLogger("queue.consumer")
 config = get_app_config()
-clock = SystemClock()
 
 broker = RabbitBroker(
     config.RABBITMQ_URL,
@@ -42,82 +43,45 @@ main_queue = RabbitQueue(
 )
 
 
-async def send_webhook_with_retry(client: httpx.AsyncClient, url: str, payload: dict) -> None:
-    """Delivers webhook with exponential backoff (max 3 attempts)."""
-    max_attempts = 3
-    for attempt in range(1, max_attempts + 1):
-        try:
-            logger.info(f"Webhook: Sending notification to {url} (attempt {attempt}/{max_attempts})")
-            response = await client.post(url, json=payload, timeout=5.0)
-            response.raise_for_status()
-            logger.info(f"Webhook: Successfully delivered to {url}")
-            return
-        except (httpx.HTTPStatusError, httpx.RequestError) as e:
-            logger.warning(f"Webhook: Attempt {attempt} failed for {url}: {e}")
-            if attempt == max_attempts:
-                raise
-            backoff = 2 ** attempt
-            await asyncio.sleep(backoff)
-
-
 @broker.subscriber(queue=main_queue, exchange=main_exchange)
 async def handle_new_payment(data: dict) -> None:
     """Consumer handler to process new payments from payments.new queue."""
-    payment_id = data.get("payment_id")
-    if not payment_id:
+    payment_id_str = data.get("payment_id")
+    if not payment_id_str:
         logger.error("Consumer: Received message without payment_id. Rejecting to DLQ.")
+        raise NackMessage(requeue=False)
+
+    try:
+        payment_id = UUID(payment_id_str)
+    except ValueError:
+        logger.error(f"Consumer: Invalid UUID format for payment_id: {payment_id_str}. Rejecting.")
         raise NackMessage(requeue=False)
 
     logger.info(f"Consumer: Processing payment ID={payment_id}")
 
     try:
-        # Emulate payment gateway processing (2-5 seconds, 90% success, 10% failure)
-        processing_delay = random.uniform(2.0, 5.0)
-        logger.info(f"Consumer: Emulating payment processing for {processing_delay:.2f} seconds...")
-        await asyncio.sleep(processing_delay)
-
-        is_success = random.random() < 0.90
-        new_status = PaymentStatusEnum.SUCCEEDED if is_success else PaymentStatusEnum.FAILED
-        logger.info(f"Consumer: Emulation result for {payment_id} -> {new_status.value}")
-
-        webhook_url = None
-        webhook_payload = None
-
-        # Update payment status in database using domain methods
         async with write_session_maker() as session:
             repo = SqlAlchemyPaymentRepository(session)
-            payment = await repo.get(payment_id)
-            if not payment:
-                logger.error(f"Consumer: Payment {payment_id} not found in DB. Rejecting.")
-                raise NackMessage(requeue=False)
+            uow = SqlAlchemyUnitOfWork(session)
+            gateway = EmulatorPaymentGateway()
+            webhook_sender = HttpWebhookSender()
+            clock = SystemClock()
 
-            if is_success:
-                payment.mark_succeeded(clock=clock)
-            else:
-                payment.mark_failed(clock=clock)
+            use_case = ProcessPaymentUseCase(
+                repo=repo,
+                gateway=gateway,
+                webhook_sender=webhook_sender,
+                uow=uow,
+                clock=clock
+            )
 
-            await repo.save(payment)
-            await session.commit()
-            logger.info(f"Consumer: DB status updated to {payment.status.value} for payment {payment_id}")
-
-            webhook_url = payment.webhook_url
-            webhook_payload = {
-                "payment_id": str(payment.id),
-                "status": payment.status.value,
-                "amount": float(payment.amount),
-                "currency": payment.currency.value,
-                "description": payment.description,
-                "updated_at": payment.timestamps.updated_at.isoformat(),
-                "metadata": payment.metadata
-            }
-
-        # Deliver webhook with exponential backoff retries
-        if webhook_url:
-            async with httpx.AsyncClient() as client:
-                await send_webhook_with_retry(client, webhook_url, webhook_payload)
+            await use_case.execute(payment_id)
 
         logger.info(f"Consumer: Successfully finished processing payment {payment_id}")
 
-    except Exception:
+    except PaymentNotFoundError:
+        logger.error(f"Consumer: Payment {payment_id} not found in DB. Rejecting.")
+        raise NackMessage(requeue=False)
+    except Exception as e:
         logger.exception(f"Consumer: Failed to process payment {payment_id}. Sending to DLQ.")
         raise NackMessage(requeue=False)
