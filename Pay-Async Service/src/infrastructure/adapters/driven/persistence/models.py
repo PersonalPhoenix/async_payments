@@ -4,15 +4,11 @@ from typing import Any
 import uuid
 
 from sqlalchemy import DateTime, Enum, JSON, Numeric, String
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
 
 from src.domain.enum.outbox_enums import OutboxStatusEnum
 from src.domain.enum.payment_enums import CurrencyEnum, PaymentStatusEnum
-
-
-class Base(DeclarativeBase):
-    """Base class for all SQLAlchemy models."""
-    pass
+from src.infrastructure.adapters.driven.persistence.base import Base
 
 
 class PaymentModel(Base):

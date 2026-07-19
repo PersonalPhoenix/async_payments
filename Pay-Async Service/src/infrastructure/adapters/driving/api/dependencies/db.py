@@ -96,7 +96,7 @@ def get_create_payment_use_case(
     return CreatePaymentUseCase(repo=repo, outbox_repo=outbox_repo, uow=uow, clock=clock)
 
 
-def get_get_payment_use_case(
+def get_payment_use_case(
     repo: PaymentRepository = Depends(get_read_payment_repository),
 ) -> GetPaymentUseCase:
     return GetPaymentUseCase(repo=repo)

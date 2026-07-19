@@ -3,6 +3,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from src.domain.enum.payment_enums import PaymentEventTypeEnum
 from src.domain.ports.outbox import DomainEvent
 
 
@@ -19,7 +20,7 @@ class PaymentCreatedEvent(DomainEvent):
 
     @property
     def event_type(self) -> str:
-        return "payments.new"
+        return PaymentEventTypeEnum.PAYMENT_CREATED.value
 
     def to_dict(self) -> dict[str, Any]:
         return {

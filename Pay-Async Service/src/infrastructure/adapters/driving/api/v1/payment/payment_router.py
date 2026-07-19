@@ -4,10 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, status
 
 from src.application.dto.payment_dto import CreatePaymentDTO
-from src.infrastructure.adapters.driving.api.dependencies.api_key import verify_api_key
 from src.infrastructure.adapters.driving.api.dependencies.db import (
     get_create_payment_use_case,
-    get_get_payment_use_case,
+    get_payment_use_case,
 )
 from src.infrastructure.adapters.driving.api.v1.payment.schemas import (
     CreatePaymentRequest,
@@ -20,7 +19,6 @@ logger = logging.getLogger("api.payment")
 router = APIRouter(
     prefix="/payments",
     tags=["Payments"],
-    dependencies=[Depends(verify_api_key)],
 )
 
 
@@ -53,7 +51,7 @@ async def create_payment(
 @router.get("/{payment_id}", response_model=PaymentDetailResponse)
 async def get_payment(
     payment_id: UUID,
-    use_case=Depends(get_get_payment_use_case),
+    use_case=Depends(get_payment_use_case),
 ):
     logger.info(f"API: Received request to retrieve payment: {payment_id}")
     payment = await use_case.execute(payment_id)

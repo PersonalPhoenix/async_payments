@@ -6,22 +6,26 @@ from src.domain.ports.webhook_sender import WebhookSender
 logger = logging.getLogger("webhook.sender")
 
 
+MAX_ATTEMPTS = 3
+WEBHOOK_TIMEOUT = 5.0
+BACKOFF_BASE = 2
+
+
 class HttpWebhookSender(WebhookSender):
     """Delivers webhook notifications with exponential backoff retry logic."""
 
     async def send(self, url: str, payload: dict) -> None:
-        max_attempts = 3
         async with httpx.AsyncClient() as client:
-            for attempt in range(1, max_attempts + 1):
+            for attempt in range(1, MAX_ATTEMPTS + 1):
                 try:
-                    logger.info(f"Webhook: Sending notification to {url} (attempt {attempt}/{max_attempts})")
-                    response = await client.post(url, json=payload, timeout=5.0)
+                    logger.info(f"Webhook: Sending notification to {url} (attempt {attempt}/{MAX_ATTEMPTS})")
+                    response = await client.post(url, json=payload, timeout=WEBHOOK_TIMEOUT)
                     response.raise_for_status()
                     logger.info(f"Webhook: Successfully delivered to {url}")
                     return
                 except (httpx.HTTPStatusError, httpx.RequestError) as e:
                     logger.warning(f"Webhook: Attempt {attempt} failed for {url}: {e}")
-                    if attempt == max_attempts:
+                    if attempt == MAX_ATTEMPTS:
                         raise
-                    backoff = 2 ** attempt
+                    backoff = BACKOFF_BASE ** attempt
                     await asyncio.sleep(backoff)
