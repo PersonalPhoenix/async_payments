@@ -22,6 +22,21 @@ class CreatePaymentRequest(BaseModel):
             raise ValueError("webhook_url must start with http:// or https://")
         return value
 
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "amount": 2500.00,
+                "currency": "USD",
+                "description": "Покупка лицензии на ПО",
+                "webhook_url": "https://httpbin.org/post",
+                "metadata": {
+                    "customer_email": "client@example.com",
+                    "tier": "enterprise"
+                }
+            }
+        }
+    }
+
 
 class PaymentResponse(BaseModel):
     """Schema for 202 Accepted payment creation response."""

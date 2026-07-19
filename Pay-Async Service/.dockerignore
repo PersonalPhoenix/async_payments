@@ -1,0 +1,49 @@
+# Git
+.git
+.gitignore
+
+# Virtual Environments & Dependencies
+.venv
+venv
+env
+ENV
+dist
+build
+*.egg-info
+
+# Python cache & compiled files
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# IDEs and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Docker configuration files
+docker-compose*.yaml
+docker-compose*.yml
+dockerfile
+Dockerfile
+
+# Local configuration & environment variables
+.env
+.env.*
+!.env.example
+
+# Documentation & auxiliary files
+README.md
+Makefile
+
+# Tests (excluded from production, can be added selectively if needed)
+tests/

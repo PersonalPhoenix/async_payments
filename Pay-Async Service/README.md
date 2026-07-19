@@ -79,37 +79,85 @@ $$ LANGUAGE plpgsql;
 
 ## Инструкция по запуску
 
-Проект полностью контейнеризирован и запускается одной командой.
+Проект имеет два раздельных окружения для запуска: **Development** (для локальной разработки с автоперезагрузкой кода) и **Production** (оптимизированный безопасный образ с ручными миграциями).
 
-### Запуск через Docker Compose
+---
+
+### 💻 1. Локальная разработка (Development)
+
+В этом режиме контейнеры используют [dockerfile.dev](file:///c:/Users/rubts/PycharmProjects/async_payments/Pay-Async%20Service/dockerfile.dev), монтируют код из локальной папки в контейнер для горячей перезагрузки (hot-reload) и автоматически применяют миграции БД при старте.
 
 1. Перейдите в каталог сервиса:
    ```bash
    cd "Pay-Async Service"
    ```
-2. Очистите старые контейнеры и тома (полезно для сброса реквизитов RabbitMQ и Postgres):
+2. Запустите стек разработки:
    ```bash
-   docker compose down -v
+   docker compose -f docker-compose.dev.yaml up --build
    ```
-3. Соберите образы и запустите проект в фоновом режиме:
+3. Для очистки контейнеров и баз данных разработки выполните:
    ```bash
-   docker compose up -d --build
+   docker compose -f docker-compose.dev.yaml down -v
    ```
-4. Проверьте запуск контейнеров:
-   ```bash
-   docker compose ps
-   ```
-   *Вы увидите 4 запущенных сервиса: `payments_postgres`, `payments_rabbitmq` (с веб-панелью управления на порту `15672`), `payments_api` (веб-интерфейс на порту `8000`) и `payments_consumer`.*
 
-### Мониторинг логов
-Вы можете просматривать логи процессов в реальном времени:
-```bash
-# Логи создания платежей и опроса Outbox:
-docker logs -f payments_api
+*Вы можете вносить изменения в файлы в папке `src/` — сервер Uvicorn и консьюмер FastStream автоматически перезапустятся с обновленным кодом.*
 
-# Логи работы консьюмера FastStream (эмулятора шлюза и отправки вебхуков):
-docker logs -f payments_consumer
-```
+---
+
+### 🛡️ 2. Продакшн окружение (Production)
+
+В этом режиме контейнеры используют [dockerfile.prod](file:///c:/Users/rubts/PycharmProjects/async_payments/Pay-Async%20Service/dockerfile.prod), который собирается как мультистейдж-образ: он полностью очищен от пакетов разработки (`mypy`, `pytest`, `ruff`), запускает приложение под управлением асинхронного веб-сервера **Gunicorn** и работает от имени безопасного системного пользователя без прав суперпользователя (`appuser`). 
+
+Автоматические миграции при старте отключены из соображений безопасности.
+
+1. Запустите стек в фоновом (detached) режиме:
+   ```bash
+   docker compose -f docker-compose.prod.yaml up -d --build
+   ```
+   
+    либо без билда
+   ```bash
+   docker compose -f docker-compose.prod.yaml up -d
+   ```
+
+2. Выполните накат базы данных (миграции) вручную с помощью встроенного скрипта-раннера:
+   * **Проверить текущее состояние БД:**
+     ```bash
+     docker compose -f docker-compose.prod.yaml run --rm api ./migrate.sh current
+     ```
+   * **Накатить ВСЕ миграции до актуального состояния:**
+     ```bash
+     docker compose -f docker-compose.prod.yaml run --rm api ./migrate.sh upgrade head
+     ```
+   * **Применить ровно одну миграцию вперед (пошагово):**
+     ```bash
+     docker compose -f docker-compose.prod.yaml run --rm api ./migrate.sh upgrade +1
+     ```
+   * **Откатить последнюю миграцию (rollback):**
+     ```bash
+     docker compose -f docker-compose.prod.yaml run --rm api ./migrate.sh downgrade -1
+     ```
+
+3. Для остановки продакшн-окружения выполните:
+   ```bash
+   docker compose -f docker-compose.prod.yaml down
+   ```
+
+---
+
+### 📊 Мониторинг логов
+
+Вы можете просматривать логи контейнеров в реальном времени:
+* **Для разработки:**
+  ```bash
+  docker logs -f payments_api_dev
+  docker logs -f payments_consumer_dev
+  ```
+* **Для продакшна:**
+  ```bash
+  docker logs -f payments_api_prod
+  docker logs -f payments_consumer_prod
+  ```
 
 ---
 

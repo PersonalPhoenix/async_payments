@@ -5,7 +5,6 @@ from src.infrastructure.adapters.driving.api.v1.payment.payment_router import ro
 
 router = APIRouter(
     prefix='/v1',
-    tags=['V1'],
 )
 
 router.include_router(payment_router)

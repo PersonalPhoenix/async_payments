@@ -1,0 +1,37 @@
+# ==============================================================================
+# Development Dockerfile for Pay-Async Service
+# ==============================================================================
+FROM python:3.13-slim
+
+# Configure Python and Poetry environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
+    # Poetry Configuration
+    POETRY_VERSION=2.4.1 \
+    POETRY_HOME="/opt/poetry" \
+    POETRY_NO_INTERACTION=1 \
+    POETRY_VIRTUALENVS_IN_PROJECT=true
+
+# Add Poetry and local Virtual Environment binaries to PATH
+ENV PATH="$POETRY_HOME/bin:/app/.venv/bin:$PATH"
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir "poetry==$POETRY_VERSION"
+
+COPY pyproject.toml poetry.lock ./
+
+RUN poetry install --no-root
+
+COPY . .
+
+EXPOSE 8000
+
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
