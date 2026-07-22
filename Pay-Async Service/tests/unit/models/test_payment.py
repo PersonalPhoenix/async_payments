@@ -15,25 +15,25 @@ from src.domain.exceptions.payment_exceptions import (
     PaymentAlreadyProcessedError,
     PaymentStatusTransitionError,
 )
-from tests.unit.payment_factory import PaymentFactory
+from tests.unit.factories.payment_factory import PaymentFactory
 
 
 class TestPayment:
     @staticmethod
-    @pytest.mark.parametrize("invalid_amount", [Decimal("0.00"), Decimal("-1.50"), Decimal("-100")])
-    def test_create_invalid_amount_payment(fake_clock, invalid_amount):
-        with pytest.raises(InvalidAmountError):
-            PaymentFactory(clock=fake_clock, amount=invalid_amount)
+    @pytest.mark.parametrize(
+        "override_kwargs, expected_exception",
+        [
+            ({"amount": Decimal("0.00")}, InvalidAmountError),
+            ({"amount": Decimal("-1.50")}, InvalidAmountError),
+            ({"amount": Decimal("-100")}, InvalidAmountError),
+            ({"description": "a" * INVALID_DESCRIPTION_LENGTH}, DescriptionEmptyError),
+            ({"description": "a" * (MAX_DESCRIPTION_LENGTH + 1)}, DescriptionMaxLengthError),
+        ],
+    )
+    def test_create_invalid_payment_validation(fake_clock, override_kwargs, expected_exception):
+        with pytest.raises(expected_exception):
+            PaymentFactory(clock=fake_clock, **override_kwargs)
 
-    @staticmethod
-    def test_create_invalid_empty_description_payment(fake_clock):
-        with pytest.raises(DescriptionEmptyError):
-            PaymentFactory(clock=fake_clock, description="a" * INVALID_DESCRIPTION_LENGTH)
-
-    @staticmethod
-    def test_create_invalid_long_description_payment(fake_clock):
-        with pytest.raises(DescriptionMaxLengthError):
-            PaymentFactory(clock=fake_clock, description="a" * (MAX_DESCRIPTION_LENGTH + 1))
 
     @staticmethod
     def test_mark_succeeded_transitions_pending_to_succeeded(fake_clock):
