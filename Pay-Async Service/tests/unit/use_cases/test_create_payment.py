@@ -4,8 +4,8 @@ import pytest
 from src.application.use_cases.payment_use_cases import CreatePaymentUseCase
 from src.domain.enum.payment_enums import PaymentStatusEnum
 from src.domain.exceptions.payment_exceptions import InvalidAmountError
-from tests.unit.factories.payment_dto_factory import CreatePaymentDTOFactory
-from tests.unit.factories.payment_factory import PaymentFactory
+from tests.factories.payment_dto_factory import CreatePaymentDTOFactory
+from tests.factories.payment_factory import PaymentFactory
 
 
 class TestCreatePaymentUseCase:

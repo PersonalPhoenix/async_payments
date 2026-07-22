@@ -1,10 +1,11 @@
 from uuid import uuid4
 from decimal import Decimal
-from src.domain.entities.payment_entities import Payment
 import factory
 
+from src.domain.entities.payment_entities import Payment
 from src.domain.enum.payment_enums import CurrencyEnum, PaymentStatusEnum
 from src.domain.value_objects.timestamps import Timestamps
+
 
 class PaymentFactory(factory.Factory):
     class Meta:

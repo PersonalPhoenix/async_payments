@@ -1,5 +1,6 @@
 import factory
 from decimal import Decimal
+
 from src.application.dto.payment_dto import CreatePaymentDTO
 from src.domain.enum.payment_enums import CurrencyEnum
 

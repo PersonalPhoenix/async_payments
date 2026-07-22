@@ -15,7 +15,7 @@ from src.domain.exceptions.payment_exceptions import (
     PaymentAlreadyProcessedError,
     PaymentStatusTransitionError,
 )
-from tests.unit.factories.payment_factory import PaymentFactory
+from tests.factories.payment_factory import PaymentFactory
 
 
 class TestPayment:
