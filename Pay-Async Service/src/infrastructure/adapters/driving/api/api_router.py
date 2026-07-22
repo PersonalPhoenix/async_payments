@@ -4,7 +4,7 @@ from src.infrastructure.adapters.driving.api.v1.api_v1_router import router as a
 
 
 router = APIRouter(
-    prefix='api/',
+    prefix='/api',
 )
 
 

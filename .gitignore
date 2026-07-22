@@ -1,5 +1,8 @@
 # Virtual
+.venv/
 venv/
+*.venv/
+*venv/
 
 # Cache
 __pycache__/

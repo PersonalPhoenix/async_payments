@@ -15,3 +15,13 @@ class PaymentStatusEnum(Enum):
     PENDING = 'pending'
     SUCCEEDED = 'succeeded'
     FAILED = 'failed'
+
+
+class PaymentEventTypeEnum(str, Enum):
+    """Domain event types for payments."""
+
+    PAYMENT_CREATED = "payments.new"
+
+
+
+

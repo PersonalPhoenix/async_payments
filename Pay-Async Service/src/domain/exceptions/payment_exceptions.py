@@ -4,6 +4,7 @@ from src.domain.constants.payment_constants import (
     DEFAULT_DESCRIPTION_MAX_LENGTH_ERROR_MESSAGE,
     DEFAULT_PAYMENT_ALREADY_PROCESSED_ERROR,
     DEFAULT_PAYMENT_STATUS_TRANSITION_ERROR,
+    DEFAULT_PAYMENT_API_KEY_ERROR,
 )
 from src.domain.enum.payment_enums import (
     PaymentStatusEnum,
@@ -14,9 +15,9 @@ class PaymentError(Exception):
     """Base exception for payment errors"""
     pass
 
-
 class AmountError(PaymentError):
     """Base exception for amount errors."""
+
     def __init__(self, message: str = DEFAULT_AMOUNT_ERROR_MESSAGE) -> None:
         super().__init__(message)
 
@@ -29,19 +30,20 @@ class PaymentStatusTransitionError(PaymentError):
     """Raised when payment status transition is invalid."""
 
     def __init__(
-        self,
-        current_status: PaymentStatusEnum,
-        target_status: PaymentStatusEnum,
+            self,
+            current_status: PaymentStatusEnum,
+            target_status: PaymentStatusEnum,
+            message: str | None = None,
     ) -> None:
-        message = DEFAULT_PAYMENT_STATUS_TRANSITION_ERROR.format(
-            current_status=current_status.value,
-            target_status=target_status.value,
-        )
-        super().__init__(
-            current_status=current_status,
-            target_status=target_status,
-            message=message,
-        )
+        self.current_status = current_status
+        self.target_status = target_status
+        if message is None:
+            message = DEFAULT_PAYMENT_STATUS_TRANSITION_ERROR.format(
+                current_status=current_status.value,
+                target_status=target_status.value,
+
+            )
+        super().__init__(message)
 
 
 class PaymentAlreadyProcessedError(PaymentStatusTransitionError):
@@ -60,6 +62,7 @@ class PaymentAlreadyProcessedError(PaymentStatusTransitionError):
 
 class DescriptionError(PaymentError):
     """Base exception for description errors."""
+
     def __init__(self, message: str = DEFAULT_DESCRIPTION_ERROR_MESSAGE) -> None:
         super().__init__(message)
 
@@ -71,3 +74,5 @@ class DescriptionEmptyError(DescriptionError):
 class DescriptionMaxLengthError(DescriptionError):
     def __init__(self, message: str = DEFAULT_DESCRIPTION_MAX_LENGTH_ERROR_MESSAGE) -> None:
         super().__init__(message)
+
+

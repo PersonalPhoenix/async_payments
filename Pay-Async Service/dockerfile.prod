@@ -1,0 +1,64 @@
+# ==============================================================================
+# Production Dockerfile for Pay-Async Service
+# ==============================================================================
+# Stage 1: Base configuration (shared by builder and production stages)
+# ==============================================================================
+FROM python:3.13-slim AS base
+
+# Define common Python and Poetry environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
+    # Poetry Configuration
+    POETRY_VERSION=2.4.1 \
+    POETRY_HOME="/opt/poetry" \
+    POETRY_NO_INTERACTION=1 \
+    POETRY_VIRTUALENVS_IN_PROJECT=true
+
+ENV PATH="/app/.venv/bin:$PATH"
+
+WORKDIR /app
+
+# ==============================================================================
+# Stage 2: Builder (compiles dependencies and builds the production virtualenv)
+# ==============================================================================
+FROM base AS builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir "poetry==$POETRY_VERSION"
+
+COPY pyproject.toml poetry.lock ./
+
+RUN poetry install --only main --no-root --no-directory
+
+# ==============================================================================
+# Stage 3: Production (minimized, isolated, runs as non-root user)
+# ==============================================================================
+FROM base AS production
+
+# Install runtime PostgreSQL client library
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd -g 10001 appgroup && \
+    useradd -u 10001 -g appgroup -s /bin/bash -m appuser
+
+COPY --from=builder --chown=appuser:appgroup /app/.venv /app/.venv
+
+COPY --chown=appuser:appgroup src/ /app/src/
+COPY --chown=appuser:appgroup alembic/ /app/alembic/
+COPY --chown=appuser:appgroup alembic.ini /app/alembic.ini
+COPY --chown=appuser:appgroup migrate.sh /app/migrate.sh
+RUN chmod +x /app/migrate.sh
+
+USER appuser
+
+EXPOSE 8000
+
+CMD ["gunicorn", "-w", "4", "-k", "uvicorn.workers.UvicornWorker", "-b", "0.0.0.0:8000", "src.main:app"]
