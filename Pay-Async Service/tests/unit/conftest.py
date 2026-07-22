@@ -25,6 +25,12 @@ class MockUnitOfWork(MagicMock, UnitOfWork):
     commit: AsyncMock
     rollback: AsyncMock
 
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        return None
+
 
 class MockPaymentGateway(MagicMock, PaymentGateway):
     charge: AsyncMock
@@ -59,10 +65,8 @@ def mock_uow(mocker) -> MockUnitOfWork:
     uow = mocker.MagicMock(spec=MockUnitOfWork)
     uow.commit = mocker.AsyncMock()
     uow.rollback = mocker.AsyncMock()
-    # If entering via async context manager (async with uow):
-    uow.__aenter__ = mocker.AsyncMock(return_value=uow)
-    uow.__aexit__ = mocker.AsyncMock(return_value=None)
     return uow
+
 
 
 @pytest.fixture

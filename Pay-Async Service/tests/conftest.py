@@ -5,13 +5,13 @@ from datetime import datetime, timezone
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 from faststream.rabbit import RabbitBroker, TestRabbitBroker
 
 # Setup test environment variables
-os.environ["DB_NAME"] = "test_payments_db"
-os.environ["API_STATIC_KEY"] = "test-secret-key"
-os.environ["RABBITMQ_URL"] = "amqp://guest:guest@localhost:5672/"
+os.environ.setdefault("DB_NAME", "payments_db")
+os.environ.setdefault("API_STATIC_KEY", "test-secret-key")
+os.environ.setdefault("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
 os.environ["LOG_LEVEL"] = "WARNING"
 
 from src.main import app as fastapi_app
@@ -23,6 +23,7 @@ from src.infrastructure.adapters.driven.persistence.sqlalchemy_payment_repo impo
 from src.infrastructure.adapters.driven.persistence.sqlalchemy_outbox_repo import SqlAlchemyOutboxRepository
 from src.infrastructure.adapters.driven.persistence.sqlalchemy_uow import SqlAlchemyUnitOfWork
 from src.infrastructure.outbox_publisher import broker
+from sqlalchemy.pool import NullPool
 from tests.fakes.fake_clock import FakeClock
 
 
@@ -65,13 +66,14 @@ def engine():
     config = get_app_config()
 
     engine = create_async_engine(
-        config.async_uri,
+        config.admin_async_uri,
+        poolclass=NullPool,
         echo=False,
     )
     yield engine
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="session")
 async def setup_database(engine):
     """Automatically create all tables at start of session and drop at end."""
     async with engine.begin() as conn:  # type: ignore
@@ -82,20 +84,12 @@ async def setup_database(engine):
 
 
 @pytest.fixture
-async def db_session(engine) -> AsyncIterator[AsyncSession]:
+async def db_session(setup_database, engine) -> AsyncIterator[AsyncSession]:
     """Provide a transactional database session for each test."""
-    async with engine.connect() as connection:
-        transaction = await connection.begin()
-        
-        async_session = AsyncSession(
-            bind=connection,
-            expire_on_commit=False,
-        )
-        
-        yield async_session
-        
-        await async_session.close()
-        await transaction.rollback()
+    async_session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with async_session_factory() as session:
+        yield session
+        await session.rollback()
 
 
 @pytest.fixture
